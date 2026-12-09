@@ -1,6 +1,22 @@
 @Authentication.API_HostAddress = http://localhost:5135
 
-GET {{Authentication.API_HostAddress}}/weatherforecast/
-Accept: application/json
+POST {{Authentication.API_HostAddress}}/api/auth/register
+Api-Gateway-Guard: true
+Content-Type: application/json
+
+{
+  "name": "Aboud",
+  "email": "aboud@orderx.dev",
+  "password": "StrongPassword123!"
+}
 
 ###
+
+POST {{Authentication.API_HostAddress}}/api/auth/login
+Api-Gateway-Guard: true
+Content-Type: application/json
+
+{
+  "email": "aboud@orderx.dev",
+  "password": "StrongPassword123!"
+}

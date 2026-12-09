@@ -13,42 +13,47 @@ namespace Authentication.API.Repositories
 {
     public interface IUserRepository
     {
-        Task<Response> RegisterAsync(RegisterUserDTO dto);
-        Task<AuthTokenDTO?> LoginAsync(LoginDTO dto);
-        Task<UserProfileDTO?> GetUserAsync(int userId);
+        Task<Response> RegisterAsync(RegisterUserDTO dto, CancellationToken cancellationToken = default);
+        Task<AuthTokenDTO?> LoginAsync(LoginDTO dto, CancellationToken cancellationToken = default);
+        Task<UserProfileDTO?> GetUserAsync(int userId, CancellationToken cancellationToken = default);
     }
 
     public class UserRepository(AuthDbContext context, IConfiguration config) : IUserRepository
     {
         private readonly PasswordHasher<AppUser> _passwordHasher = new();
 
-        public async Task<Response> RegisterAsync(RegisterUserDTO dto)
+        public async Task<Response> RegisterAsync(RegisterUserDTO dto, CancellationToken cancellationToken = default)
         {
             var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
-            var exists = await context.Users.AnyAsync(u => u.Email.ToLower() == normalizedEmail);
+            var exists = await context.Users.AnyAsync(u => u.Email == normalizedEmail, cancellationToken);
             if (exists)
                 return new Response("Error", $"User with email {dto.Email} already exists");
 
-            var role = string.IsNullOrWhiteSpace(dto.Role) ? "User" : dto.Role.Trim();
             var user = new AppUser
             {
                 Name = dto.Name.Trim(),
                 Email = normalizedEmail,
-                Role = role,
+                Role = "User",
                 DateRegistered = DateTime.UtcNow
             };
             user.PasswordHash = _passwordHasher.HashPassword(user, dto.Password);
 
-            context.Users.Add(user);
-            await context.SaveChangesAsync();
-
-            return new Response("Success", "User registered successfully");
+            try
+            {
+                context.Users.Add(user);
+                await context.SaveChangesAsync(cancellationToken);
+                return new Response("Success", "User registered successfully");
+            }
+            catch (DbUpdateException)
+            {
+                return new Response("Error", $"User with email {dto.Email} already exists");
+            }
         }
 
-        public async Task<AuthTokenDTO?> LoginAsync(LoginDTO dto)
+        public async Task<AuthTokenDTO?> LoginAsync(LoginDTO dto, CancellationToken cancellationToken = default)
         {
             var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
-            var user = await context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
+            var user = await context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == normalizedEmail, cancellationToken);
             if (user is null)
                 return null;
 
@@ -60,9 +65,9 @@ namespace Authentication.API.Repositories
             return new AuthTokenDTO(user.Id, user.Email, user.Role, token);
         }
 
-        public async Task<UserProfileDTO?> GetUserAsync(int userId)
+        public async Task<UserProfileDTO?> GetUserAsync(int userId, CancellationToken cancellationToken = default)
         {
-            var user = await context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+            var user = await context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
             if (user is null)
                 return null;
 
@@ -72,6 +77,9 @@ namespace Authentication.API.Repositories
         private string GenerateJwtToken(AppUser user)
         {
             var jwtKey = config["JWT:Key"] ?? throw new InvalidOperationException("JWT:Key configuration is missing.");
+            if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
+                throw new InvalidOperationException("JWT:Key must be at least 32 bytes for HS256.");
+
             var issuer = config["JWT:Issuer"] ?? throw new InvalidOperationException("JWT:Issuer configuration is missing.");
             var audience = config["JWT:Audience"] ?? throw new InvalidOperationException("JWT:Audience configuration is missing.");
 

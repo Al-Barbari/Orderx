@@ -13,9 +13,9 @@ namespace Authentication.API.Controllers
     {
         [HttpPost("register")]
         [AllowAnonymous]
-        public async Task<ActionResult<Response>> Register([FromBody] RegisterUserDTO dto)
+        public async Task<ActionResult<Response>> Register([FromBody] RegisterUserDTO dto, CancellationToken cancellationToken)
         {
-            var response = await userRepo.RegisterAsync(dto);
+            var response = await userRepo.RegisterAsync(dto, cancellationToken);
             if (response.Status != "Success")
                 return Conflict(response);
 
@@ -24,9 +24,9 @@ namespace Authentication.API.Controllers
 
         [HttpPost("login")]
         [AllowAnonymous]
-        public async Task<ActionResult<AuthTokenDTO>> Login([FromBody] LoginDTO dto)
+        public async Task<ActionResult<AuthTokenDTO>> Login([FromBody] LoginDTO dto, CancellationToken cancellationToken)
         {
-            var result = await userRepo.LoginAsync(dto);
+            var result = await userRepo.LoginAsync(dto, cancellationToken);
             if (result is null)
                 return Unauthorized(new Response("Error", "Invalid email or password"));
 
@@ -35,13 +35,13 @@ namespace Authentication.API.Controllers
 
         [HttpGet("{id:int}")]
         [Authorize]
-        public async Task<ActionResult<UserProfileDTO>> GetUser(int id)
+        public async Task<ActionResult<UserProfileDTO>> GetUser(int id, CancellationToken cancellationToken)
         {
             var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (!User.IsInRole("Admin") && (!int.TryParse(userIdClaim, out var callerId) || callerId != id))
                 return Forbid();
 
-            var user = await userRepo.GetUserAsync(id);
+            var user = await userRepo.GetUserAsync(id, cancellationToken);
             if (user is null)
                 return NotFound(new Response("Error", $"User {id} not found"));
 

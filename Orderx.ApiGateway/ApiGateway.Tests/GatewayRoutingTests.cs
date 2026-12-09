@@ -46,4 +46,43 @@ public class GatewayRoutingTests
 
         await downstream.StopAsync();
     }
+
+    [Fact]
+    public async Task Gateway_OverwritesSpoofedGatewayGuardHeader_AndForwardsPostBody()
+    {
+        string? capturedGuardHeader = null;
+        string? capturedBody = null;
+
+        await using var downstream = WebApplication.CreateBuilder().Build();
+        downstream.Urls.Add("http://127.0.0.1:0");
+        downstream.MapPost("{**catch-all}", async (HttpContext ctx) =>
+        {
+            capturedGuardHeader = ctx.Request.Headers["Api-Gateway-Guard"].FirstOrDefault();
+            using var reader = new StreamReader(ctx.Request.Body);
+            capturedBody = await reader.ReadToEndAsync();
+            return Results.Ok();
+        });
+        await downstream.StartAsync();
+        var downstreamUrl = downstream.Urls.First();
+
+        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("ReverseProxy:Clusters:order-cluster:Destinations:d1:Address", downstreamUrl);
+        });
+
+        var client = factory.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/orders")
+        {
+            Content = new StringContent("{\"foodItemId\":1}", System.Text.Encoding.UTF8, "application/json")
+        };
+        request.Headers.Add("Api-Gateway-Guard", "false");
+
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("true", capturedGuardHeader);
+        Assert.Equal("{\"foodItemId\":1}", capturedBody);
+
+        await downstream.StopAsync();
+    }
 }

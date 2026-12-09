@@ -70,7 +70,7 @@ public class AuthControllerIntegrationTests : IClassFixture<AuthApiFactory>
         var client = CreateGatewayClient();
 
         // Register
-        var registerDto = new RegisterUserDTO("Aboud", "aboud@orderx.dev", "StrongPass123!", "User");
+        var registerDto = new RegisterUserDTO("Aboud", "aboud@orderx.dev", "StrongPass123!");
         var regResp = await client.PostAsJsonAsync("/api/auth/register", registerDto);
         Assert.Equal(HttpStatusCode.Created, regResp.StatusCode);
 
