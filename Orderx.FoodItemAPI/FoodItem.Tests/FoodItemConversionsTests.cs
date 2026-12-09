@@ -52,4 +52,11 @@ public class FoodItemConversionsTests
         Assert.Equal("Pizza", items[0].Name);
         Assert.Equal("Pasta", items[1].Name);
     }
+
+    [Fact]
+    public void FromEntity_BothProvided_ThrowsArgumentException()
+    {
+        var entity = new DomainFoodItem { Id = 1, Name = "Pizza", Quantity = 1, Price = 10m };
+        Assert.Throws<ArgumentException>(() => FoodItemConversions.FromEntity(entity, [entity]));
+    }
 }

@@ -14,10 +14,15 @@ namespace FoodItem.Infrastructure.Repositories
         {
             try
             {
-                var existing = await GetByAsync(f => f.Name != null && entity.Name != null && f.Name.ToLower() == entity.Name.ToLower());
+                if (string.IsNullOrWhiteSpace(entity.Name))
+                    return new Response("Error", "Food item name is required");
+
+                var normalizedName = entity.Name.Trim().ToLower();
+                var existing = await GetByAsync(f => f.Name != null && f.Name.ToLower() == normalizedName);
                 if (existing is not null)
                     return new Response("Error", $"{entity.Name} already exists");
 
+                entity.Name = entity.Name.Trim();
                 var added = context.FoodItems.Add(entity).Entity;
                 await context.SaveChangesAsync();
 
@@ -36,7 +41,7 @@ namespace FoodItem.Infrastructure.Repositories
         {
             try
             {
-                var existing = await FindByIdAsync(id);
+                var existing = await context.FoodItems.FindAsync(id);
                 if (existing is null)
                     return new Response("Error", $"Food item with id {id} not found");
 
@@ -55,13 +60,13 @@ namespace FoodItem.Infrastructure.Repositories
         {
             try
             {
-                var item = await context.FoodItems.FindAsync(id);
+                var item = await context.FoodItems.AsNoTracking().FirstOrDefaultAsync(f => f.Id == id);
                 return item!;
             }
             catch (Exception ex)
             {
                 LogExcepion.LogExceptions(ex);
-                throw new Exception("Error occurred retrieving food item", ex);
+                throw;
             }
         }
 
@@ -74,7 +79,7 @@ namespace FoodItem.Infrastructure.Repositories
             catch (Exception ex)
             {
                 LogExcepion.LogExceptions(ex);
-                throw new Exception("Error occurred retrieving food items", ex);
+                throw;
             }
         }
 
@@ -88,7 +93,7 @@ namespace FoodItem.Infrastructure.Repositories
             catch (Exception ex)
             {
                 LogExcepion.LogExceptions(ex);
-                throw new Exception("Error occurred retrieving food item", ex);
+                throw;
             }
         }
 
@@ -96,13 +101,24 @@ namespace FoodItem.Infrastructure.Repositories
         {
             try
             {
-                var existing = await context.FoodItems.AsNoTracking().FirstOrDefaultAsync(f => f.Id == entity.Id);
+                if (string.IsNullOrWhiteSpace(entity.Name))
+                    return new Response("Error", "Food item name is required");
+
+                var existing = await context.FoodItems.FindAsync(entity.Id);
                 if (existing is null)
                     return new Response("Error", $"Food item with id {entity.Id} not found");
 
-                context.FoodItems.Update(entity);
+                var normalizedName = entity.Name.Trim().ToLower();
+                var duplicate = await GetByAsync(f => f.Id != entity.Id && f.Name != null && f.Name.ToLower() == normalizedName);
+                if (duplicate is not null)
+                    return new Response("Error", $"{entity.Name} already exists");
+
+                existing.Name = entity.Name.Trim();
+                existing.Price = entity.Price;
+                existing.Quantity = entity.Quantity;
+
                 await context.SaveChangesAsync();
-                return new Response("Success", $"{entity.Name} updated successfully");
+                return new Response("Success", $"{existing.Name} updated successfully");
             }
             catch (Exception ex)
             {

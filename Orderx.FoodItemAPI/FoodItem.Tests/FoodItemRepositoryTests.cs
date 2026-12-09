@@ -54,13 +54,12 @@ public class FoodItemRepositoryTests
     }
 
     [Fact]
-    public async Task UpdateAsync_ExistingItem_UpdatesFields()
+    public async Task UpdateAsync_ExistingItem_WithoutClear_UpdatesFields()
     {
         using var context = CreateDbContext();
         var repo = new FoodItemRepository(context);
         var entity = new DomainFoodItem { Name = "Salad", Price = 5.00m, Quantity = 4 };
         await repo.CreateAsync(entity);
-        context.ChangeTracker.Clear();
 
         var response = await repo.UpdateAsync(new DomainFoodItem
         {
@@ -75,6 +74,32 @@ public class FoodItemRepositoryTests
         Assert.Equal("Caesar Salad", updated!.Name);
         Assert.Equal(7.50m, updated.Price);
         Assert.Equal(10, updated.Quantity);
+    }
+
+    [Fact]
+    public async Task CreateAsync_NullOrWhitespaceName_ReturnsError()
+    {
+        using var context = CreateDbContext();
+        var repo = new FoodItemRepository(context);
+
+        var response = await repo.CreateAsync(new DomainFoodItem { Name = "  ", Price = 5.00m, Quantity = 1 });
+
+        Assert.Equal("Error", response.Status);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_DuplicateName_ReturnsError()
+    {
+        using var context = CreateDbContext();
+        var repo = new FoodItemRepository(context);
+        var first = new DomainFoodItem { Name = "Pizza", Price = 10m, Quantity = 5 };
+        var second = new DomainFoodItem { Name = "Burger", Price = 8m, Quantity = 5 };
+        await repo.CreateAsync(first);
+        await repo.CreateAsync(second);
+
+        var response = await repo.UpdateAsync(new DomainFoodItem { Id = second.Id, Name = "pizza", Price = 9m, Quantity = 5 });
+
+        Assert.Equal("Error", response.Status);
     }
 
     [Fact]
