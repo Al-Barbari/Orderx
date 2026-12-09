@@ -10,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.14" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="8.0.14" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.6.0" />
     <PackageReference Include="xunit" Version="2.4.2" />
@@ -26,6 +27,7 @@
   <ItemGroup>
     <ProjectReference Include="..\FoodItem.Application\FoodItem.Application.csproj" />
     <ProjectReference Include="..\FoodItem.Infrastructure\FoodItem.Infrastructure.csproj" />
+    <ProjectReference Include="..\FoodItem.API\FoodItem.API.csproj" />
   </ItemGroup>
 
 </Project>
