@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Authentication.API/Authentication.API.csproj" />
+  <Project Path="Authentication.Tests/Authentication.Tests.csproj" />
+</Solution>
