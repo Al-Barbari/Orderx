@@ -9,13 +9,13 @@ builder.Services.AddInfrastructureService(builder.Configuration);
 
 var app = builder.Build();
 
-app.UseInfrastructurePolicy();
-
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+app.UseInfrastructurePolicy();
 
 app.UseAuthentication();
 app.UseAuthorization();
