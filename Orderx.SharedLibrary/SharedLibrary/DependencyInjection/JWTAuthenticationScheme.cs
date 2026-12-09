@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
@@ -10,12 +10,21 @@ namespace SharedLibrary.DependencyInjection
     {
         public static IServiceCollection AddJWTAuthenticationScheme(this IServiceCollection services, IConfiguration config)
         {
+            var jwtKey = config.GetSection("JWT:Key").Value;
+            var issuer = config.GetSection("JWT:Issuer").Value;
+            var audience = config.GetSection("JWT:Audience").Value;
+
+            if (string.IsNullOrWhiteSpace(jwtKey))
+                throw new InvalidOperationException("JWT:Key configuration is missing.");
+            if (string.IsNullOrWhiteSpace(issuer))
+                throw new InvalidOperationException("JWT:Issuer configuration is missing.");
+            if (string.IsNullOrWhiteSpace(audience))
+                throw new InvalidOperationException("JWT:Audience configuration is missing.");
+
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer("Bearer", options =>
                 {
-                    var key = Encoding.UTF8.GetBytes(config.GetSection("JWT:Key").Value!);
-                    string issuer = config.GetSection("JWT:Issuer").Value!;
-                    string audience = config.GetSection("JWT:Audience").Value!;
+                    var key = Encoding.UTF8.GetBytes(jwtKey);
 
                     options.RequireHttpsMetadata = false;
                     options.SaveToken = true;
@@ -23,7 +32,7 @@ namespace SharedLibrary.DependencyInjection
                     {
                         ValidateIssuer = true,
                         ValidateAudience = true,
-                        ValidateLifetime = false,
+                        ValidateLifetime = true,
                         ValidateIssuerSigningKey = true,
                         ValidAudience = audience,
                         ValidIssuer = issuer,

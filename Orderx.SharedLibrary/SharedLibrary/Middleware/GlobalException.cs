@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SharedLibrary.logs;
 using System.Net;
@@ -11,9 +11,10 @@ namespace SharedLibrary.Middleware
         public async Task InvokeAsync(HttpContext context)
         {
             // Declare Variable
-            string messgae = "Sorry, Internal Server Error occured";
+            string message = "Sorry, Internal Server Error occurred";
             int statusCode = (int)HttpStatusCode.InternalServerError;
-            string title = "Erorr";
+            string title = "Error";
+            bool shouldModifyResponse = false;
 
             try
             {
@@ -23,18 +24,21 @@ namespace SharedLibrary.Middleware
                 {
                     case StatusCodes.Status429TooManyRequests:
                         statusCode = (int)StatusCodes.Status429TooManyRequests;
-                        messgae = "Too Many Requests";
+                        message = "Too Many Requests";
                         title = "Warning";
+                        shouldModifyResponse = true;
                         break;
                     case StatusCodes.Status401Unauthorized:
                         statusCode = (int)StatusCodes.Status401Unauthorized;
-                        messgae = "You are not authorized to access";
+                        message = "You are not authorized to access";
                         title = "Alert";
+                        shouldModifyResponse = true;
                         break;
                     case StatusCodes.Status403Forbidden:
                         statusCode = (int)StatusCodes.Status403Forbidden;
-                        messgae = "You are not allowed to access";
+                        message = "You are not allowed to access";
                         title = "Out Of Access";
+                        shouldModifyResponse = true;
                         break;
                 }
             }
@@ -43,32 +47,34 @@ namespace SharedLibrary.Middleware
                 // in Production we should log the exception to the database, file or any other logging service
                 // Log orginal execption / File, Dubugger, Console
                 LogExcepion.LogExceptions(ex);
+                shouldModifyResponse = true;
 
                 // Check if the exception is timeout exception
                 if (ex is TaskCanceledException || ex is TimeoutException)
                 {
                     statusCode = (int)StatusCodes.Status408RequestTimeout;
-                    messgae = "Request Timeout";
+                    message = "Request Timeout";
                     title = "Timeout";
                 }
             }
-            finally
+
+            if (shouldModifyResponse && !context.Response.HasStarted)
             {
-                await ModifyHeader(context, statusCode, messgae, title);
+                await ModifyHeader(context, statusCode, message, title);
             }
         }
 
-        private static async Task ModifyHeader(HttpContext context, int statusCode, string messgae, string title)
+        private static async Task ModifyHeader(HttpContext context, int statusCode, string message, string title)
         {
             // display scary-free message to client 
+            context.Response.StatusCode = statusCode;
             context.Response.ContentType = "application/json";
             await context.Response.WriteAsync(JsonSerializer.Serialize(new ProblemDetails()
             {
                 Title = title,
                 Status = statusCode,
-                Detail = messgae
-            }),CancellationToken.None);
-            return;
+                Detail = message
+            }), CancellationToken.None);
         }
     }
 }
