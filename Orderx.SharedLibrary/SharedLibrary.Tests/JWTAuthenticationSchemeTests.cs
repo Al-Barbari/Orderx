@@ -33,10 +33,21 @@ public class JWTAuthenticationSchemeTests
         Assert.True(options.TokenValidationParameters.ValidateIssuerSigningKey);
     }
 
-    [Fact]
-    public void AddJWTAuthenticationScheme_MissingKey_ThrowsInvalidOperationException()
+    [Theory]
+    [InlineData(null, "Orderx.Auth", "Orderx.Clients")]
+    [InlineData("super-secret-signing-key-at-least-32-chars-long", null, "Orderx.Clients")]
+    [InlineData("super-secret-signing-key-at-least-32-chars-long", "Orderx.Auth", null)]
+    public void AddJWTAuthenticationScheme_MissingConfig_ThrowsInvalidOperationException(
+        string? key, string? issuer, string? audience)
     {
-        var config = new ConfigurationBuilder().Build();
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["JWT:Key"] = key,
+                ["JWT:Issuer"] = issuer,
+                ["JWT:Audience"] = audience
+            })
+            .Build();
         var services = new ServiceCollection();
 
         Assert.Throws<InvalidOperationException>(() => services.AddJWTAuthenticationScheme(config));

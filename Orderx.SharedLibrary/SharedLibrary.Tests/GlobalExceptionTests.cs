@@ -46,13 +46,16 @@ public class GlobalExceptionTests
         Assert.Equal(500, problem!.Status);
     }
 
-    [Fact]
-    public async Task InvokeAsync_TimeoutException_Returns408ProblemDetails()
+    [Theory]
+    [InlineData(typeof(TimeoutException))]
+    [InlineData(typeof(TaskCanceledException))]
+    public async Task InvokeAsync_TimeoutOrCanceledException_Returns408ProblemDetails(Type exceptionType)
     {
         var context = new DefaultHttpContext();
         context.Response.Body = new MemoryStream();
+        var exception = (Exception)Activator.CreateInstance(exceptionType, "Timed out")!;
 
-        var middleware = new GlobalException(_ => throw new TimeoutException("Timed out"));
+        var middleware = new GlobalException(_ => throw exception);
 
         await middleware.InvokeAsync(context);
 

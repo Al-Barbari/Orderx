@@ -25,11 +25,11 @@
 ---
 
 ### Feature 1: SharedLibrary Fixes, Docs & Unit Tests (`fix/shared-library-and-docs`, Issue #2)
-- [ ] Create `Orderx.SharedLibrary/SharedLibrary.Tests/SharedLibrary.Tests.csproj` (xUnit).
-- [ ] Write failing tests for `GlobalException` (200 OK pass-through, 401/403/429 ProblemDetails, unhandled exception -> 500 ProblemDetails, `TaskCanceledException` -> 408 ProblemDetails) and `GatewayGuard` (missing header -> 503, present header -> next).
-- [ ] Fix `GlobalException.cs` so `ModifyHeader` is only called when an error/exception occurred and `!context.Response.HasStarted`.
-- [ ] Fix `JWTAuthenticationScheme.cs` (`ValidateLifetime = true`, explicit config validation).
-- [ ] Run `dotnet test Orderx.SharedLibrary/Orderx.SharedLibrary.sln` and verify all pass.
+- [x] Create `Orderx.SharedLibrary/SharedLibrary.Tests/SharedLibrary.Tests.csproj` (xUnit).
+- [x] Write failing tests for `GlobalException` (200 OK pass-through, 401/403/429 ProblemDetails, unhandled exception -> 500 ProblemDetails, `TaskCanceledException` -> 408 ProblemDetails) and `GatewayGuard` (missing header -> 503, present header -> next).
+- [x] Fix `GlobalException.cs` so `ModifyHeader` is only called when an error/exception occurred and `!context.Response.HasStarted`.
+- [x] Fix `JWTAuthenticationScheme.cs` (`ValidateLifetime = true`, explicit config validation).
+- [x] Run `dotnet test Orderx.SharedLibrary/Orderx.SharedLibrary.sln` and verify all pass.
 
 ### Feature 2: FoodItemAPI Persistence (`feat/fooditem-persistence`, Issue #3)
 - [ ] Incorporate `FoodItem` entity and `FoodItemDTO` from `origin/development` (and add `IFoodItem`, `FoodItemConversions`, `FoodItemDbContext`, `FoodItemRepository`, `InfrastructureServiceContainer`).
