@@ -17,11 +17,33 @@ namespace Order.Application.Services
                 return new Response("Error", $"Insufficient stock for {foodItem.Name}. Available: {foodItem.Quantity}");
 
             var entity = OrderConversions.ToEntity(orderDto);
+            entity.Id = 0;
             entity.UnitPrice = foodItem.Price;
             entity.TotalPrice = foodItem.Price * orderDto.PurchaseQuantity;
             entity.OrderedDate = DateTime.UtcNow;
 
             return await orderRepo.CreateAsync(entity);
+        }
+
+        public async Task<Response> UpdateOrderAsync(OrderDTO orderDto, CancellationToken cancellationToken = default)
+        {
+            var existing = await orderRepo.FindByIdAsync(orderDto.Id);
+            if (existing is null)
+                return new Response("Error", $"Order {orderDto.Id} not found");
+
+            var foodItem = await foodItemClient.GetFoodItemAsync(orderDto.FoodItemId, cancellationToken);
+            if (foodItem is null)
+                return new Response("Error", $"Food item {orderDto.FoodItemId} not found");
+
+            if (orderDto.PurchaseQuantity > foodItem.Quantity)
+                return new Response("Error", $"Insufficient stock for {foodItem.Name}. Available: {foodItem.Quantity}");
+
+            var updated = OrderConversions.ToEntity(orderDto);
+            updated.UnitPrice = foodItem.Price;
+            updated.TotalPrice = foodItem.Price * orderDto.PurchaseQuantity;
+            updated.Status = existing.Status;
+
+            return await orderRepo.UpdateAsync(updated);
         }
 
         public async Task<OrderDetailsDTO?> GetOrderDetailsAsync(int orderId, CancellationToken cancellationToken = default)

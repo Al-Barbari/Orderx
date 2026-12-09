@@ -18,7 +18,7 @@ namespace Order.Infrastructure.DependencyInjection
             services.AddScoped<IOrder, OrderRepository>();
             services.AddScoped<IOrderService, OrderService>();
 
-            var foodItemBaseUrl = config["Services:FoodItemApiUrl"] ?? "http://localhost:5001";
+            var foodItemBaseUrl = config["Services:FoodItemApiUrl"] ?? "http://localhost:5152";
             services.AddHttpClient<IFoodItemClient, FoodItemHttpClient>(client =>
             {
                 client.BaseAddress = new Uri(foodItemBaseUrl);

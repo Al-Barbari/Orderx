@@ -128,6 +128,18 @@ public class OrdersControllerIntegrationTests : IClassFixture<OrderApiFactory>
         Assert.Equal("Shawarma", details!.FoodItemName);
         Assert.Equal(19.00m, details.TotalPrice);
 
+        // Update
+        var updateResp = await client.PutAsJsonAsync("/api/orders", new OrderDTO(created.Id, 1, 42, 4));
+        Assert.Equal(HttpStatusCode.OK, updateResp.StatusCode);
+
+        var updatedDetails = await client.GetFromJsonAsync<OrderDetailsDTO>($"/api/orders/details/{created.Id}");
+        Assert.NotNull(updatedDetails);
+        Assert.Equal(38.00m, updatedDetails!.TotalPrice);
+
+        // Cross-client IDOR check -> 403 Forbidden
+        var otherClientResp = await client.GetAsync("/api/orders/client/999");
+        Assert.Equal(HttpStatusCode.Forbidden, otherClientResp.StatusCode);
+
         // Delete
         var deleteResp = await client.DeleteAsync($"/api/orders/{created.Id}");
         Assert.Equal(HttpStatusCode.OK, deleteResp.StatusCode);

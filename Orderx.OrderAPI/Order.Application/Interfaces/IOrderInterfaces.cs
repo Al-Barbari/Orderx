@@ -19,6 +19,7 @@ namespace Order.Application.Interfaces
     public interface IOrderService
     {
         Task<SharedLibrary.Responses.Response> PlaceOrderAsync(OrderDTO orderDto, CancellationToken cancellationToken = default);
+        Task<SharedLibrary.Responses.Response> UpdateOrderAsync(OrderDTO orderDto, CancellationToken cancellationToken = default);
         Task<OrderDetailsDTO?> GetOrderDetailsAsync(int orderId, CancellationToken cancellationToken = default);
         Task<IEnumerable<OrderDTO>> GetOrdersByClientIdAsync(int clientId);
     }

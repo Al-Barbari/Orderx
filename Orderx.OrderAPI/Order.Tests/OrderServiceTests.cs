@@ -90,4 +90,41 @@ public class OrderServiceTests
         Assert.Equal("Pizza", details!.FoodItemName);
         Assert.Equal(25.00m, details.TotalPrice);
     }
+
+    [Fact]
+    public async Task UpdateOrderAsync_PreservesStatusAndRecalculatesTotalPrice()
+    {
+        using var context = CreateDbContext();
+        var repo = new OrderRepository(context);
+        var order = new DomainOrder { FoodItemId = 1, ClientId = 100, PurchaseQuantity = 2, UnitPrice = 12.50m, Status = "Confirmed" };
+        await repo.CreateAsync(order);
+        var client = new StubFoodItemClient(new Dictionary<int, FoodItemSummaryDTO>
+        {
+            [1] = new(1, "Pizza", 10, 15.00m)
+        });
+        var service = new OrderService(repo, client);
+
+        var response = await service.UpdateOrderAsync(new OrderDTO(order.Id, 1, 100, 4));
+
+        Assert.Equal("Success", response.Status);
+        var updated = await repo.FindByIdAsync(order.Id);
+        Assert.Equal(60.00m, updated!.TotalPrice);
+        Assert.Equal(15.00m, updated.UnitPrice);
+        Assert.Equal("Confirmed", updated.Status);
+    }
+
+    [Fact]
+    public async Task GetOrderDetailsAsync_MissingFoodItem_ReturnsUnavailableName()
+    {
+        using var context = CreateDbContext();
+        var repo = new OrderRepository(context);
+        var order = new DomainOrder { FoodItemId = 999, ClientId = 100, PurchaseQuantity = 1, UnitPrice = 10m };
+        await repo.CreateAsync(order);
+        var service = new OrderService(repo, new StubFoodItemClient(new()));
+
+        var details = await service.GetOrderDetailsAsync(order.Id);
+
+        Assert.NotNull(details);
+        Assert.Equal("Unavailable", details!.FoodItemName);
+    }
 }
